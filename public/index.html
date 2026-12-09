@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#16181d">
+  <title>Garage — produits d'esthétique</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Garage">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5c3.6 4.5 6 8 6 11a6 6 0 0 1-12 0c0-3 2.4-6.5 6-11z"/></svg></span>
+      <span><strong>GARAGE</strong><span>Produits d'esthétique</span></span>
+    </a>
+    <nav class="top-nav" aria-label="Navigation principale">
+      <a href="#/" data-nav="produits">Produits</a>
+      <a href="#/calcul" data-nav="calcul">Dilution</a>
+      <a href="#/activite" data-nav="activite">Activité</a>
+    </nav>
+    <button class="who" id="who-button" type="button" aria-label="Changer de personne"><span class="avatar" id="who-avatar">?</span><span id="who-name">Choisir</span></button>
+  </header>
+
+  <main class="shell" id="view" tabindex="-1"><p class="loading">Chargement…</p></main>
+
+  <nav class="bottom-nav" aria-label="Navigation">
+    <a href="#/" data-nav="produits"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Produits</a>
+    <a href="#/calcul" data-nav="calcul"><svg viewBox="0 0 24 24"><path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z"/></svg>Dilution</a>
+    <a href="#/activite" data-nav="activite"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Activité</a>
+  </nav>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="dialog"><form method="dialog" id="dialog-form" novalidate></form></dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
