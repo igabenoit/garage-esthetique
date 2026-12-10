@@ -302,6 +302,7 @@ async function renderProduct(id) {
             <button class="primary" type="button" id="buy">J'ai acheté</button>
             <button class="secondary" type="button" id="use">J'ai utilisé</button>
             <button class="secondary" type="button" id="stock">Ajuster</button>
+            <button class="secondary" type="button" id="rate">★ Coter</button>
           </div>
         </section>
         <section class="panel">
@@ -329,7 +330,9 @@ async function renderProduct(id) {
     if (detailTab === "avis") {
       tabBody.innerHTML = purchases.length ? `<ul class="list">${purchases.map((x) => `<li>
         <span class="avatar">${initial(x.member_name)}</span>
-        <div class="body"><div class="line1"><b>${esc(x.member_name)}</b>${x.rating ? `<span class="stars">${"★".repeat(x.rating)}<span class="off">${"★".repeat(5 - x.rating)}</span></span>` : ""}</div>
+        <div class="body"><div class="line1"><b>${esc(x.member_name)}</b>${x.member_id === state.me?.id
+          ? `<button type="button" class="stars-btn" data-rate-purchase="${esc(x.id)}" aria-label="Coter cet achat"><span class="stars">${"★".repeat(x.rating || 0)}<span class="off">${"★".repeat(5 - (x.rating || 0))}</span></span>${x.rating ? "" : "<small> Coter</small>"}</button>`
+          : x.rating ? `<span class="stars">${"★".repeat(x.rating)}<span class="off">${"★".repeat(5 - x.rating)}</span></span>` : ""}</div>
           <div class="meta">${fmtDate(x.purchased_on)}${x.store ? ` · ${esc(x.store)}` : ""} · ${fmtNum(x.containers, 2)} × ${p.container_size ? fmtQty(p.container_size, p.unit) : "contenant"}${x.price !== null ? ` · ${money(x.price)}` : ""}</div>
           ${x.comment ? `<p class="comment">${esc(x.comment)}</p>` : ""}</div>
         ${x.member_id === state.me?.id ? `<button class="icon-btn" type="button" data-del-purchase="${esc(x.id)}" aria-label="Retirer cet achat">✕</button>` : ""}</li>`).join("")}</ul>`
@@ -353,6 +356,8 @@ async function renderProduct(id) {
   drawTab();
   view.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { detailTab = b.dataset.tab; drawTab(); }));
   tabBody.addEventListener("click", async (e) => {
+    const rid = e.target.closest("[data-rate-purchase]")?.dataset.ratePurchase;
+    if (rid) return rateForm(p, purchases.find((x) => x.id === rid));
     const pid = e.target.closest("[data-del-purchase]")?.dataset.delPurchase;
     const uid = e.target.closest("[data-del-usage]")?.dataset.delUsage;
     if (pid && await confirmDialog("Retirer cet achat?", "La quantité sera retirée de ton inventaire et la cote ne comptera plus.", "Retirer")) {
@@ -366,6 +371,11 @@ async function renderProduct(id) {
   view.querySelector("#buy").addEventListener("click", () => purchaseForm(p));
   view.querySelector("#use").addEventListener("click", () => usageForm(p));
   view.querySelector("#stock").addEventListener("click", () => stockForm(p, mine));
+  view.querySelector("#rate").addEventListener("click", () => {
+    const last = purchases.find((x) => x.member_id === state.me?.id);
+    if (last) rateForm(p, last);
+    else toast("Enregistre d'abord un achat avec « J'ai acheté » : la cote y est attachée.");
+  });
   view.querySelector("#archive")?.addEventListener("click", async () => {
     if (!requireMe() || !await confirmDialog("Archiver ce produit?", "Il disparaît de la liste pour tout le monde. Les achats, avis et utilisations sont conservés et il peut être remis.", "Archiver")) return;
     await api(`/api/products/${p.id}/archive`, { method: "POST", body: { archived: true } });
@@ -376,6 +386,31 @@ async function renderProduct(id) {
     if (!requireMe()) return;
     await api(`/api/products/${p.id}/archive`, { method: "POST", body: { archived: false } });
     toast("Produit remis dans la liste."); route();
+  });
+}
+
+/* ---------- Coter un achat existant ---------- */
+function starInput(initialValue = 0) {
+  return `<div class="star-input" id="stars">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-star="${i}" class="${i <= initialValue ? "on" : ""}" aria-label="${i} sur 5">★</button>`).join("")}</div>
+    <input type="hidden" name="rating" id="rating" value="${initialValue || ""}">`;
+}
+function bindStars(form) {
+  const set = (v) => { form.querySelector("#rating").value = v || ""; form.querySelectorAll("[data-star]").forEach((b) => b.classList.toggle("on", Number(b.dataset.star) <= v)); };
+  form.querySelectorAll("[data-star]").forEach((b) => b.addEventListener("click", () => set(Number(form.querySelector("#rating").value) === Number(b.dataset.star) ? 0 : Number(b.dataset.star))));
+}
+function rateForm(p, purchase) {
+  if (!requireMe() || !purchase) return;
+  openDialog({
+    title: `Ta cote — ${p.name}`,
+    body: `<p class="intro" style="margin:8px 0 0">Achat du ${fmtDate(purchase.purchased_on)}${purchase.store ? ` · ${esc(purchase.store)}` : ""}</p>
+      <label>Ta cote</label>${starInput(purchase.rating || 0)}
+      <label for="r-comment">Ton avis</label>
+      <textarea id="r-comment" name="comment" maxlength="1000" placeholder="Rendement, odeur, durabilité…">${esc(purchase.comment)}</textarea>`,
+    onOpen: bindStars,
+    onSubmit: async (fd) => {
+      await api(`/api/purchases/${purchase.id}`, { method: "PATCH", body: { rating: Number(fd.get("rating")) || null, comment: fd.get("comment") } });
+      toast("Cote enregistrée."); detailTab = "avis"; route();
+    },
   });
 }
 
@@ -534,6 +569,7 @@ function describe(e) {
     case "product:archive": return `a archivé ${prod}`;
     case "product:restore": return `a remis ${prod}`;
     case "purchase:create": return `a acheté ${prod}${d.rating ? ` · ${"★".repeat(d.rating)}` : ""}`;
+    case "purchase:rate": return `a coté ${prod}${d.rating ? ` · ${"★".repeat(d.rating)}` : ""}`;
     case "purchase:delete": return `a retiré un achat de ${prod}`;
     case "usage:create": return `a utilisé ${prod}${d.dilution ? ` (${esc(d.dilution)})` : ""}${d.vehicle ? ` sur ${esc(d.vehicle)}` : ""}`;
     case "usage:delete": return `a retiré une utilisation de ${prod}`;

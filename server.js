@@ -252,6 +252,24 @@ export function createApp({ db, ready = Promise.resolve() } = {}) {
     res.status(201).json(row);
   }));
 
+  // Cote et avis d'un achat existant (seulement par la personne qui l'a fait)
+  app.patch("/api/purchases/:id", sameOrigin, wrap(async (req, res) => {
+    const who = await member(req);
+    const id = uuid(req.params.id, "Achat");
+    const rating = req.body.rating ? Number(req.body.rating) : null;
+    if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) throw bad("La cote doit être de 1 à 5.");
+    const comment = text(req.body.comment, 1000, "Commentaire");
+    const row = await db.tx(async (c) => {
+      const { rows: [before] } = await c.query(`SELECT * FROM ${t("purchases")} WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, [id]);
+      if (!before) throw new HttpError(404, "Achat introuvable.");
+      if (before.member_id !== who.id) throw new HttpError(403, "Seule la personne qui a fait l'achat peut le coter.");
+      const { rows: [after] } = await c.query(`UPDATE ${t("purchases")} SET rating=$2,comment=$3 WHERE id=$1 RETURNING *`, [id, rating, comment]);
+      await log(c, who.id, "rate", "purchase", id, before, after);
+      return after;
+    });
+    res.json(row);
+  }));
+
   app.delete("/api/purchases/:id", sameOrigin, wrap(async (req, res) => {
     const who = await member(req);
     const id = uuid(req.params.id, "Achat");

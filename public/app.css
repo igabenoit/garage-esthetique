@@ -204,3 +204,5 @@ dialog::backdrop{background:#16181dB3;backdrop-filter:blur(2px)}
 .product-head{align-items:center}
 @media(max-width:760px){.grid{grid-template-columns:1fr 1fr;gap:10px}}
 @media(max-width:520px){.head-photo{width:88px;height:88px}.card{padding:12px}.card-photo{margin:-12px -12px 2px}.card h3{font-size:15px}.qty{font-size:14px}.stock-line{flex-wrap:wrap;gap:6px}.dil-tags{display:none}}
+.stars-btn{border:0;background:transparent;padding:4px 6px;margin:-4px -6px;border-radius:8px;min-height:36px;display:inline-flex;align-items:center;gap:2px}
+.stars-btn:hover{background:var(--red-soft)}.stars-btn small{color:var(--red);font-weight:650;font-size:12px}

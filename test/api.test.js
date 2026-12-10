@@ -98,3 +98,15 @@ test("photo du produit", async () => {
   assert.equal(p.image_url, "https://cdn.shopify.com/a.jpg");
   assert.equal((await call("/api/products")).body.find((x) => x.id === p.id).image_url, "https://cdn.shopify.com/a.jpg");
 });
+
+test("coter un achat existant", async () => {
+  const a = (await call("/api/members", { method: "POST", body: { name: "Coteur" } })).body;
+  const b = (await call("/api/members", { method: "POST", body: { name: "Autre" } })).body;
+  const p = (await call("/api/products", { method: "POST", member: a.id, body: { name: "Shampoing" } })).body;
+  const buy = (await call("/api/purchases", { method: "POST", member: a.id, body: { product_id: p.id } })).body;
+  assert.equal((await call(`/api/purchases/${buy.id}`, { method: "PATCH", member: b.id, body: { rating: 2 } })).status, 403);
+  assert.equal((await call(`/api/purchases/${buy.id}`, { method: "PATCH", member: a.id, body: { rating: 9 } })).status, 400);
+  assert.equal((await call(`/api/purchases/${buy.id}`, { method: "PATCH", member: a.id, body: { rating: 4, comment: "Bon" } })).status, 200);
+  const row = (await call("/api/products")).body.find((x) => x.id === p.id);
+  assert.equal(Number(row.avg_rating), 4);
+});
