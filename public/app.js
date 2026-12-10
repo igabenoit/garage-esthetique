@@ -200,10 +200,16 @@ async function renderProducts() {
   view.querySelectorAll(":scope > .head-row [data-add], :scope > .fab").forEach((b) => b.addEventListener("click", () => productForm()));
 }
 
+function photo(p) {
+  return p.image_url
+    ? `<img src="${esc(p.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'no-photo',textContent:'Photo indisponible'}))">`
+    : `<span class="no-photo">${initial(p.brand || p.name)}</span>`;
+}
 function productCard(p) {
   const st = stockStatus(p);
   const dils = (p.dilutions || []).slice(0, 3);
   return `<a class="card" href="#/produit/${esc(p.id)}">
+    <div class="card-photo">${photo(p)}</div>
     <div class="card-top">
       <div><div class="cat">${esc(p.category)}</div><h3>${esc(p.name)}</h3>${p.brand ? `<div class="brand-name">${esc(p.brand)}</div>` : ""}</div>
     </div>
@@ -227,6 +233,7 @@ function productForm(product) {
   openDialog({
     title: product ? "Modifier le produit" : "Nouveau produit",
     body: `<div class="fields">
+      <div class="wide"><label for="f-photo">Lien de la photo</label><input id="f-photo" name="image_url" type="url" inputmode="url" maxlength="1000" value="${esc(p.image_url)}" placeholder="https://… (clic droit sur la photo du site → Copier l'adresse de l'image)"></div>
       <div class="wide"><label for="f-name">Nom du produit</label><input id="f-name" name="name" required maxlength="120" value="${esc(p.name)}" placeholder="Ex. : Bilt Hamber Auto-Foam"></div>
       <div><label for="f-brand">Marque</label><input id="f-brand" name="brand" maxlength="80" value="${esc(p.brand)}"></div>
       <div><label for="f-cat">Catégorie</label><select id="f-cat" name="category">${state.meta.categories.map((c) => `<option ${c === p.category ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
@@ -249,7 +256,7 @@ function productForm(product) {
       const usages = fd.getAll("dil_usage"), ratios = fd.getAll("dil_ratio");
       const body = {
         name: fd.get("name"), brand: fd.get("brand"), category: fd.get("category"), unit: fd.get("unit"),
-        container_size: fd.get("container_size"), usage_notes: fd.get("usage_notes"),
+        container_size: fd.get("container_size"), usage_notes: fd.get("usage_notes"), image_url: fd.get("image_url"),
         dilutions: usages.map((u, i) => ({ usage: u, ratio: ratios[i] })), version: product?.version,
       };
       if (!String(body.name || "").trim()) throw new Error("Le nom du produit est requis.");
@@ -281,7 +288,8 @@ async function renderProduct(id) {
     <a class="back" href="#/">← Produits</a>
     ${p.archived ? `<div class="banner">Ce produit est archivé. Il n'apparaît plus dans la liste. <button class="ghost small" type="button" id="restore">Le remettre</button></div>` : ""}
     <div class="product-head">
-      <div><div class="eyebrow">${esc(p.category)}${p.brand ? ` · ${esc(p.brand)}` : ""}</div><h1>${esc(p.name)}</h1>${stars(avg, rated.length)}</div>
+      <div class="head-photo">${photo(p)}</div>
+      <div style="flex:1;min-width:220px"><div class="eyebrow">${esc(p.category)}${p.brand ? ` · ${esc(p.brand)}` : ""}</div><h1>${esc(p.name)}</h1>${stars(avg, rated.length)}</div>
       <div class="actions" style="margin:0"><button class="secondary small" type="button" id="edit">Modifier</button></div>
     </div>
     <div class="layout">

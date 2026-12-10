@@ -127,6 +127,7 @@ CREATE TABLE IF NOT EXISTS ${t("events")}(
   after_value JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE ${t("products")} ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS purchases_product_idx ON ${t("purchases")}(product_id) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS usages_product_idx ON ${t("usages")}(product_id) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS events_created_idx ON ${t("events")}(created_at DESC);

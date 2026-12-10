@@ -89,3 +89,12 @@ test("validations et sécurité", async () => {
   await call(`/api/products/${p.id}/archive`, { method: "POST", member: m.id, body: { archived: true } });
   assert.ok(!(await call("/api/products")).body.some((x) => x.id === p.id));
 });
+
+test("photo du produit", async () => {
+  const m = (await call("/api/members", { method: "POST", body: { name: "Photo" } })).body;
+  assert.equal((await call("/api/products", { method: "POST", member: m.id, body: { name: "A", image_url: "javascript:alert(1)" } })).status, 400);
+  assert.equal((await call("/api/products", { method: "POST", member: m.id, body: { name: "A", image_url: "http://x.test/a.jpg" } })).status, 400);
+  const p = (await call("/api/products", { method: "POST", member: m.id, body: { name: "A", image_url: "https://cdn.shopify.com/a.jpg" } })).body;
+  assert.equal(p.image_url, "https://cdn.shopify.com/a.jpg");
+  assert.equal((await call("/api/products")).body.find((x) => x.id === p.id).image_url, "https://cdn.shopify.com/a.jpg");
+});

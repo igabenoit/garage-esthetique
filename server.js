@@ -46,6 +46,14 @@ function dilutions(list) {
       return { usage: d.usage, ratio: d.ratio.replace(/\s+/g, "").replace(",", ".") };
     });
 }
+function imageUrl(value) {
+  const v = text(value, 1000, "Lien de la photo");
+  if (!v) return "";
+  let url;
+  try { url = new URL(v); } catch { throw bad("Lien de la photo invalide."); }
+  if (url.protocol !== "https:") throw bad("Le lien de la photo doit commencer par https://");
+  return url.href;
+}
 function productInput(body) {
   const name = text(body.name, 120, "Nom");
   if (!name) throw bad("Le nom du produit est requis.");
@@ -57,6 +65,7 @@ function productInput(body) {
     container_size: num(body.container_size, "Format", { min: 0.01 }),
     usage_notes: text(body.usage_notes, 2000, "Notes d'utilisation"),
     dilutions: dilutions(body.dilutions),
+    image_url: imageUrl(body.image_url),
   };
 }
 
@@ -125,7 +134,7 @@ export function createApp({ db, ready = Promise.resolve() } = {}) {
   app.get("/api/products", wrap(async (req, res) => {
     const me = req.get("x-member-id") ? uuid(req.get("x-member-id"), "Membre") : null;
     const { rows } = await db.query(`
-      SELECT p.id,p.name,p.brand,p.category,p.unit,p.container_size,p.dilutions,p.archived,p.version,p.updated_at,
+      SELECT p.id,p.name,p.brand,p.category,p.unit,p.container_size,p.dilutions,p.image_url,p.archived,p.version,p.updated_at,
         r.avg_rating,r.rating_count,r.last_price,
         s.quantity AS my_quantity,s.low_threshold AS my_low_threshold,s.location AS my_location
       FROM ${t("products")} p
@@ -159,9 +168,9 @@ export function createApp({ db, ready = Promise.resolve() } = {}) {
     const p = productInput(req.body);
     const created = await db.tx(async (c) => {
       const { rows: [row] } = await c.query(
-        `INSERT INTO ${t("products")}(name,brand,category,unit,container_size,usage_notes,dilutions,created_by)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-        [p.name, p.brand, p.category, p.unit, p.container_size, p.usage_notes, JSON.stringify(p.dilutions), who.id]);
+        `INSERT INTO ${t("products")}(name,brand,category,unit,container_size,usage_notes,dilutions,image_url,created_by)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+        [p.name, p.brand, p.category, p.unit, p.container_size, p.usage_notes, JSON.stringify(p.dilutions), p.image_url, who.id]);
       await log(c, who.id, "create", "product", row.id, null, row);
       return row;
     });
@@ -178,9 +187,9 @@ export function createApp({ db, ready = Promise.resolve() } = {}) {
       if (!before) throw new HttpError(404, "Produit introuvable.");
       if (before.version !== version) throw new HttpError(409, "Ce produit a été modifié par quelqu'un d'autre. Actualiser avant d'enregistrer.");
       const { rows: [row] } = await c.query(
-        `UPDATE ${t("products")} SET name=$2,brand=$3,category=$4,unit=$5,container_size=$6,usage_notes=$7,dilutions=$8,
+        `UPDATE ${t("products")} SET name=$2,brand=$3,category=$4,unit=$5,container_size=$6,usage_notes=$7,dilutions=$8,image_url=$9,
          version=version+1,updated_at=now() WHERE id=$1 RETURNING *`,
-        [id, p.name, p.brand, p.category, p.unit, p.container_size, p.usage_notes, JSON.stringify(p.dilutions)]);
+        [id, p.name, p.brand, p.category, p.unit, p.container_size, p.usage_notes, JSON.stringify(p.dilutions), p.image_url]);
       await log(c, who.id, "update", "product", id, before, row);
       return row;
     });
