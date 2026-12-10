@@ -60,7 +60,6 @@ export async function createPgliteDatabase(dataDir) {
 }
 
 const MIGRATION = `
-CREATE SCHEMA IF NOT EXISTS ${SCHEMA};
 CREATE TABLE IF NOT EXISTS ${t("members")}(
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
@@ -137,6 +136,10 @@ CREATE INDEX IF NOT EXISTS events_created_idx ON ${t("events")}(created_at DESC)
 export async function migrate(db) {
   await db.tx(async (client) => {
     await client.query("SELECT pg_advisory_xact_lock($1)", [471205]);
+    // En production, le schéma est créé d'avance par l'administrateur : le rôle de l'appli
+    // n'a pas le droit CREATE sur la base, même avec IF NOT EXISTS.
+    const { rows } = await client.query("SELECT 1 FROM pg_namespace WHERE nspname=$1", [SCHEMA]);
+    if (!rows.length) await client.query(`CREATE SCHEMA ${SCHEMA}`);
     await client.query(MIGRATION);
   });
 }
