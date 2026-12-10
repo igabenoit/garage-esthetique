@@ -303,6 +303,7 @@ async function renderProduct(id) {
             <button class="secondary" type="button" id="use">J'ai utilisé</button>
             <button class="secondary" type="button" id="stock">Ajuster</button>
             <button class="secondary" type="button" id="rate">★ Coter</button>
+            ${mine ? `<button class="secondary" type="button" id="remove-stock">Retirer de mon garage</button>` : ""}
           </div>
         </section>
         <section class="panel">
@@ -371,6 +372,14 @@ async function renderProduct(id) {
   view.querySelector("#buy").addEventListener("click", () => purchaseForm(p));
   view.querySelector("#use").addEventListener("click", () => usageForm(p));
   view.querySelector("#stock").addEventListener("click", () => stockForm(p, mine));
+  view.querySelector("#remove-stock")?.addEventListener("click", async () => {
+    if (!await confirmDialog("Retirer de mon garage?", "Le produit n'apparaîtra plus dans « Mon garage ». Il reste dans le catalogue avec tes achats et tes cotes. Tu pourras le remettre avec « Ajuster ».", "Retirer")) return;
+    const before = mine;
+    await api(`/api/stock/${p.id}`, { method: "DELETE" }).then(() => {
+      toast("Retiré de ton garage.", { label: "Annuler", run: async () => { await api(`/api/stock/${p.id}`, { method: "PUT", body: { quantity: before.quantity, low_threshold: before.low_threshold, location: before.location } }); route(); } });
+      route();
+    }, (err) => toast(err.message));
+  });
   view.querySelector("#rate").addEventListener("click", () => {
     const last = purchases.find((x) => x.member_id === state.me?.id);
     if (last) rateForm(p, last);
@@ -573,6 +582,7 @@ function describe(e) {
     case "purchase:delete": return `a retiré un achat de ${prod}`;
     case "usage:create": return `a utilisé ${prod}${d.dilution ? ` (${esc(d.dilution)})` : ""}${d.vehicle ? ` sur ${esc(d.vehicle)}` : ""}`;
     case "usage:delete": return `a retiré une utilisation de ${prod}`;
+    case "stock:remove": return `a retiré ${prod} de son garage`;
     case "stock:set": return `a ajusté son inventaire de ${prod}`;
     default: return `${esc(e.action)} ${prod}`;
   }

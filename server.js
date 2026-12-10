@@ -229,6 +229,18 @@ export function createApp({ db, ready = Promise.resolve() } = {}) {
     res.json(row);
   }));
 
+  // Retirer un produit de son garage (le produit, les achats et les avis restent)
+  app.delete("/api/stock/:productId", sameOrigin, wrap(async (req, res) => {
+    const who = await member(req);
+    const productId = uuid(req.params.productId, "Produit");
+    await db.tx(async (c) => {
+      const { rows: [before] } = await c.query(`DELETE FROM ${t("stock")} WHERE product_id=$1 AND member_id=$2 RETURNING *`, [productId, who.id]);
+      if (!before) throw new HttpError(404, "Ce produit n'est pas dans ton garage.");
+      await log(c, who.id, "remove", "stock", productId, before, null);
+    });
+    res.json({ ok: true });
+  }));
+
   /* Achats (avec cote) */
   app.post("/api/purchases", sameOrigin, wrap(async (req, res) => {
     const who = await member(req);

@@ -110,3 +110,13 @@ test("coter un achat existant", async () => {
   const row = (await call("/api/products")).body.find((x) => x.id === p.id);
   assert.equal(Number(row.avg_rating), 4);
 });
+
+test("retirer un produit de son garage", async () => {
+  const m = (await call("/api/members", { method: "POST", body: { name: "Retrait" } })).body;
+  const p = (await call("/api/products", { method: "POST", member: m.id, body: { name: "Cire X" } })).body;
+  await call(`/api/stock/${p.id}`, { method: "PUT", member: m.id, body: { quantity: 100 } });
+  assert.equal((await call(`/api/stock/${p.id}`, { method: "DELETE", member: m.id })).status, 200);
+  assert.equal((await call(`/api/stock/${p.id}`, { method: "DELETE", member: m.id })).status, 404);
+  const row = (await call("/api/products", { member: m.id })).body.find((x) => x.id === p.id);
+  assert.equal(row.my_quantity, null);
+});
