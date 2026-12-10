@@ -1,4 +1,5 @@
 import express from "express";
+import { readFileSync } from "node:fs";
 import { createPgDatabase, migrate, t } from "./db.js";
 
 const CATEGORIES = ["Lavage", "Pré-lavage", "Décontamination", "Polissage", "Protection", "Intérieur", "Roues et pneus", "Vitres", "Accessoires", "Autre"];
@@ -71,6 +72,12 @@ export function createApp({ db, ready = Promise.resolve() } = {}) {
     next();
   });
   app.use(express.static("public", { extensions: ["html"] }));
+  // Sur Vercel, public/ est servi par le CDN mais la racine passe par la fonction.
+  app.get("/", (_req, res) => {
+    let html;
+    try { html = readFileSync(new URL("./public/index.html", import.meta.url), "utf8"); } catch { return res.redirect(302, "/index.html"); }
+    res.type("html").set("Cache-Control", "no-cache").send(html);
+  });
 
   // Les migrations doivent être terminées avant toute requête de l'API.
   app.use("/api", async (_req, _res, next) => { try { await (typeof ready === "function" ? ready() : ready); next(); } catch (e) { next(e); } });
