@@ -75,7 +75,7 @@ p{line-height:1.55}
 .seg button.active{background:#fff;color:var(--text);box-shadow:0 1px 3px #0000001a}
 
 /* Cartes produits */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:10px;position:relative;transition:border-color .15s,box-shadow .15s}
 a.card:hover{border-color:#cfd1d6;box-shadow:0 6px 22px #16181d12}
 .card-top{display:flex;justify-content:space-between;gap:10px}
@@ -202,4 +202,5 @@ dialog::backdrop{background:#16181dB3;backdrop-filter:blur(2px)}
 .head-photo img{width:100%;height:100%;object-fit:contain;padding:8px}
 .head-photo .no-photo{font-size:40px;font-weight:800;color:#c9ccd3}
 .product-head{align-items:center}
-@media(max-width:520px){.head-photo{width:88px;height:88px}.grid{grid-template-columns:1fr 1fr;gap:10px}.card{padding:12px}.card-photo{margin:-12px -12px 2px}.card h3{font-size:15px}.qty{font-size:14px}.stock-line{flex-wrap:wrap;gap:6px}.dil-tags{display:none}}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:520px){.head-photo{width:88px;height:88px}.card{padding:12px}.card-photo{margin:-12px -12px 2px}.card h3{font-size:15px}.qty{font-size:14px}.stock-line{flex-wrap:wrap;gap:6px}.dil-tags{display:none}}
